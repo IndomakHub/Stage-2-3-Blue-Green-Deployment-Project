@@ -1,0 +1,41 @@
+name: Blue-Green Deployment CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  verify:
+    name: Verify Blue/Green Deployment
+    runs-on: ubuntu-latest
+
+    env:
+      BLUE_IMAGE: yimikaade/wonderful:devops-stage-two
+      GREEN_IMAGE: yimikaade/wonderful:devops-stage-two
+      RELEASE_ID_BLUE: v1.0
+      RELEASE_ID_GREEN: v2.0
+
+    steps:
+      - name:  Checkout repository
+        uses: actions/checkout@v4
+
+      - name:  Set up Docker Compose
+        run: |
+          docker-compose version
+
+      - name:  Start Blue/Green stack
+        run: |
+          docker-compose up -d
+          echo " Waiting for services to start..."
+          sleep 15
+          docker ps
+
+      - name:  Run verification script
+        run: |
+          chmod +x verify.sh
+          ./verify.sh
+
+      - name:  Tear down stack
+        if: always()
+        run: docker-compose down
